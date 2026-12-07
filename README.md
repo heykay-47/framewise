@@ -118,7 +118,7 @@ uv run python scripts/build-demo.py \
 
 `--duration` is the video length in seconds as shown on YouTube. Policy checks Gemini's timestamps against it, the job FFprobe does for local files. `--context` describes the product shown in the recording. The script caches the verified analysis in `output/demo/` and reuses it while the prompt and context are unchanged. Pass `--reanalyze` to call Gemini again. The script writes `site/demo.json`.
 
-To deploy, create a Vercel project from this repository with **Root Directory** set to `site`, or run `npx vercel deploy --prod` from `site/`. Use a Gemini key from a project with no billing account attached, so requests over the free quota fail instead of being charged.
+To deploy, create a Vercel project from this repository with **Root Directory** set to `site`. Every push to `main` then publishes `site/`. For a manual deploy, link the project and run `npx vercel deploy --prod` from the repository root, not from `site/`. Use a Gemini key from a project with no billing account attached, so requests over the free quota fail instead of being charged.
 
 ## Development checks
 

@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues are tracked in GitHub Issues for `heykay-47/crework`. See `docs/agents/issue-tracker.md`.
+Issues are tracked in GitHub Issues for `heykay-47/framewise`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
