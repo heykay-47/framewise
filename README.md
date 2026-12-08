@@ -2,7 +2,15 @@
 
 **Turn client screen recordings into reviewed GitHub issues, with timestamps and visual evidence.**
 
-Try the [live demo](https://framewise-triage.vercel.app). It replays a real Gemini analysis of a public team feedback call.
+[![CI](https://github.com/heykay-47/framewise/actions/workflows/ci.yml/badge.svg)](https://github.com/heykay-47/framewise/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/demo-live-1f7a5c)](https://framewise-triage.vercel.app)
+![Python 3.14](https://img.shields.io/badge/python-3.14-3776ab)
+![mypy strict](https://img.shields.io/badge/mypy-strict-2a6db2)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-555)](LICENSE)
+
+[![Framewise demo: pick a finding, check its evidence in the video, approve it, and see the exact GitHub issue that would be created](docs/images/demo-walkthrough.gif)](https://framewise-triage.vercel.app)
+
+Try the [live demo](https://framewise-triage.vercel.app). It replays a real Gemini analysis of a public GitLab design review. Click a finding to jump to its moment in the video, then approve it to see the exact issue Framewise would file.
 
 Clients often send feedback as a video: a requested copy change, a broken menu, a vague reaction, and the same bug mentioned twice. Someone still has to watch it, work out what needs doing, and write the tickets.
 
@@ -41,20 +49,22 @@ The acceptance recording contained six cases with expected outcomes defined befo
 | Active human time using Framewise | 4 min 6 sec |
 | Final workflow time, including model wait and review | 5 min 20 sec |
 
-These are measurements from **one synthetic recording**, not a general accuracy or productivity benchmark. The [evaluation report](docs/submission/proof-bundle/deterministic-report.json) and [sanitized run record](docs/submission/proof-bundle/ledger.json) contain the supporting data.
+These are measurements from **one synthetic recording**, not a general accuracy or productivity benchmark. The [evaluation report](docs/submission/proof-bundle/deterministic-report.json) and [sanitized run record](docs/submission/proof-bundle/ledger.json) contain the supporting data. The [evaluation write-up](SUBMISSION.md) walks through all six cases, the failed and inconsistent attempts, and the production limits.
 
 ## How it is built
 
-```text
-Screen recording or public YouTube URL + project context
-                |
-       Gemini video analysis
-                |
-   Response validation + feedback rules
-                |
-   Timestamped evidence + human review
-                |
-       Approved GitHub issues
+```mermaid
+flowchart LR
+    A["Screen recording<br/>or YouTube URL<br/>+ project context"] --> B["Gemini video analysis"]
+    subgraph rules ["Deterministic Python"]
+        C["Schema and timestamp<br/>validation"] --> D["Routing policy<br/>and duplicate merge"]
+        D --> E["Evidence frames<br/>(FFmpeg)"]
+    end
+    B --> C
+    E --> F{"Human review"}
+    F -- approve --> G["Idempotent<br/>GitHub write"]
+    F -- decline --> H["Run ledger"]
+    G --> H
 ```
 
 **Stack:** Python 3.14, Gemini Interactions API (`gemini-3.5-flash-lite`), Pydantic, FFmpeg and FFprobe, FastAPI, Uvicorn, and Docker. Tests use pytest, mypy, and Playwright. The hosted demo is a static page on Vercel.
@@ -126,8 +136,9 @@ Docker is the supported runtime. If Python 3.14 and FFmpeg are already installed
 
 ```bash
 uv sync
+uv run playwright install chromium
 uv run python -m mypy feedback_triage main.py tests scripts/build-demo.py
 uv run python -m pytest
 ```
 
-Browser tests skip if Playwright or Chromium is unavailable. The container smoke test skips if Docker is unavailable. See the [usage guide](docs/usage.md#development-checks) for those checks.
+Locally, the browser test skips without Chromium and the container smoke test skips without a running Docker daemon. [CI](.github/workflows/ci.yml) runs both and fails the build if any test skips. See the [usage guide](docs/usage.md#development-checks) for details.
