@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.14"
+          enable-cache: true
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Install Chromium for the browser test
+        run: uv run playwright install --with-deps chromium
+
+      - name: Type check
+        run: uv run python -m mypy feedback_triage main.py tests scripts/build-demo.py
+
+      # CI has Chromium and Docker, so the browser and container tests must run here.
+      # A skip fails the job: a skipped browser test once hid two shipped UI bugs.
+      - name: Test
+        shell: bash # Explicit bash adds -o pipefail, so a pytest failure survives the tee.
+        run: |
+          uv run python -m pytest -rs | tee pytest.log
+          if grep -q "SKIPPED" pytest.log; then
+            echo "::error::A test skipped in CI. Install what it needs instead of skipping it."
+            exit 1
+          fi
