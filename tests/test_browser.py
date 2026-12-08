@@ -154,7 +154,7 @@ def test_real_browser_review_workflow(
             markers = page.locator("#timeline-track .timeline-marker")
             expect(markers).to_have_count(5)
             candidate_marker = page.locator(".timeline-marker.candidate").first
-            expect(candidate_marker).to_have_attribute("data-seconds", "1.0")
+            expect(candidate_marker).to_have_attribute("data-seconds", "1")
             assert page.locator(".timeline-marker.candidate").nth(0).get_attribute("data-seconds") == page.locator(
                 ".timeline-marker.candidate"
             ).nth(1).get_attribute("data-seconds")

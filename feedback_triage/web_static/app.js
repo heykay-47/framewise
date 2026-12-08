@@ -198,18 +198,29 @@
   }
   function renderTimeline(recording, routedResultsList) {
     const duration = Math.max(0.001, recording.duration_seconds);
-    $("timeline-track").innerHTML = routedResultsList.flatMap((candidate) => {
+    const markers = routedResultsList.flatMap((candidate) => {
       if (candidate.evidence_spans.length) {
-        return candidate.evidence_spans.map((span, index) => {
-          const position = Math.min(100, Math.max(0, (span.start_seconds / duration) * 100));
-          return `<button class="timeline-marker ${escapeHtml(candidate.route)} ${candidate.candidate_id === state.selectedId ? "is-selected" : ""}" style="left:${position}%" data-candidate-id="${escapeHtml(candidate.candidate_id)}" data-seconds="${span.start_seconds}" type="button" aria-label="${escapeHtml(candidate.route_label)} ${escapeHtml(candidate.title)}, span ${index + 1} at ${escapeHtml(span.start_timecode)}"><span>${escapeHtml(span.start_timecode)}</span></button>`;
-        });
+        return candidate.evidence_spans.map((span, index) => ({
+          candidate, seconds: span.start_seconds, fallback: false, text: span.start_timecode,
+          aria: `span ${index + 1} at ${span.start_timecode}`,
+        }));
       }
-      const seconds = candidate.evidence_frame_seconds;
-      const label = timecode(seconds);
-      const position = Math.min(100, Math.max(0, (seconds / duration) * 100));
-      return `<button class="timeline-marker ${escapeHtml(candidate.route)} frame-fallback ${candidate.candidate_id === state.selectedId ? "is-selected" : ""}" style="left:${position}%" data-candidate-id="${escapeHtml(candidate.candidate_id)}" data-seconds="${seconds}" type="button" aria-label="${escapeHtml(candidate.route_label)} ${escapeHtml(candidate.title)}, based on Evidence Frame at ${escapeHtml(label)}"><span>${escapeHtml(label)} · frame</span></button>`;
-    }).join("");
+      const label = timecode(candidate.evidence_frame_seconds);
+      return [{ candidate, seconds: candidate.evidence_frame_seconds, fallback: true, text: `${label} · frame`, aria: `based on Evidence Frame at ${label}` }];
+    });
+    // Markers closer than this share a cluster and fan out sideways so each stays clickable.
+    const clusterPercent = 2.5;
+    let anchor = -Infinity;
+    let offset = 0;
+    markers.map((marker, index) => ({ index, position: Math.min(100, Math.max(0, (marker.seconds / duration) * 100)) }))
+      .sort((a, b) => a.position - b.position)
+      .forEach(({ index, position }) => {
+        if (position - anchor < clusterPercent) offset += 1; else { anchor = position; offset = 0; }
+        Object.assign(markers[index], { position, offset });
+      });
+    $("timeline-track").innerHTML = markers.map(({ candidate, seconds, fallback, text, aria, position, offset }) =>
+      `<button class="timeline-marker ${escapeHtml(candidate.route)}${fallback ? " frame-fallback" : ""}${offset ? " is-stacked" : ""} ${candidate.candidate_id === state.selectedId ? "is-selected" : ""}" style="left:${position}%;--stack:${offset}" data-candidate-id="${escapeHtml(candidate.candidate_id)}" data-seconds="${seconds}" type="button" aria-label="${escapeHtml(candidate.route_label)} ${escapeHtml(candidate.title)}, ${escapeHtml(aria)}"><span>${escapeHtml(text)}</span></button>`
+    ).join("");
     $("timeline-track").querySelectorAll("[data-candidate-id]").forEach((marker) => marker.addEventListener("click", () => {
       selectCandidate(marker.dataset.candidateId);
       seek(Number(marker.dataset.seconds));
@@ -292,7 +303,7 @@
   async function submitDecision(candidate, action) {
     const changes = action === "approve" ? formChanges(candidate) : {};
     try {
-      const recording = await api(`/api/recordings/${state.recording.recording_id}/routed-results/${candidate.candidate_id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, changes, manual_review_confirmed: manualReviewConfirmed(), operator_label: null }) });
+      const { recording } = await api(`/api/recordings/${state.recording.recording_id}/routed-results/${candidate.candidate_id}/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, changes, manual_review_confirmed: manualReviewConfirmed(), operator_label: null }) });
       setRecording(recording); announce(action === "approve" ? "Approval saved locally." : "Decline saved locally.");
     } catch (error) { showError($("analysis-error"), error.message); announce(error.message); }
   }
@@ -305,7 +316,7 @@
     const confirmNoIssue = Boolean($("confirm-no-issue").checked);
     if (retryUncertain && !confirmNoIssue) { announce("Confirm that no Issue exists for the exact marker before retrying an uncertain write."); return; }
     const selections = canonicalSelections(allRoutedResults(state.recording.groups));
-    try { const recording = await api(`/api/recordings/${state.recording.recording_id}/publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ candidate_ids: approved, retry_failed: retryFailed, retry_uncertain: retryUncertain, confirm_no_issue: confirmNoIssue, canonical_issue_selections: selections }) }); setRecording(recording); announce("Publishing completed and Issue Records were persisted."); }
+    try { const { recording } = await api(`/api/recordings/${state.recording.recording_id}/publish`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ candidate_ids: approved, retry_failed: retryFailed, retry_uncertain: retryUncertain, confirm_no_issue: confirmNoIssue, canonical_issue_selections: selections }) }); setRecording(recording); announce("Publishing completed and Issue Records were persisted."); }
      catch (error) {
        showError($("analysis-error"), error.message);
        try { setRecording(await api(`/api/recordings/${state.recording.recording_id}`)); } catch (_) { /* Preserve the original visible failure. */ }

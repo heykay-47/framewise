@@ -107,8 +107,9 @@ dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
 .timeline { margin-top: 16px; }
 .timeline-axis { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--muted); font-size: 0.72rem; }
 .timeline-track { position: relative; height: 40px; border: 1px solid var(--line); border-radius: 7px; background: repeating-linear-gradient(90deg, #f7f9fa 0, #f7f9fa 9.9%, #e6edf0 10%, #e6edf0 10.2%); }
-.timeline-marker { position: absolute; top: 5px; width: 18px; height: 29px; transform: translateX(-50%); border: 2px solid white; border-radius: 4px; color: white; box-shadow: 0 2px 5px rgba(23, 33, 43, 0.18); }
+.timeline-marker { position: absolute; top: 5px; width: 18px; height: 29px; transform: translateX(calc(-50% + var(--stack, 0) * 21px)); border: 2px solid white; border-radius: 4px; color: white; box-shadow: 0 2px 5px rgba(23, 33, 43, 0.18); }
 .timeline-marker span { position: absolute; top: 33px; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 0.62rem; white-space: nowrap; }
+.timeline-marker.is-stacked span { display: none; }
 .timeline-marker.candidate { background: var(--candidate); }
 .timeline-marker.clarification_request { background: var(--clarification); }
 .timeline-marker.manual_review { background: var(--manual); }
