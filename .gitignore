@@ -8,5 +8,4 @@ output/
 inbox/*.mp4
 dist/
 manual-baseline.json
-.agent/bin/
-.agent/capture/
+.agent/
