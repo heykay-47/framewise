@@ -6,14 +6,13 @@ ROOT = Path(__file__).parents[1]
 SURFACES = (ROOT / "site", ROOT / "feedback_triage" / "web_static")
 SHARED = sorted(
     str(path.relative_to(SURFACES[0]))
-    for pattern in ("tokens.css", "vendor/*", "fonts/*")
+    for pattern in ("tokens.css", "fonts/*")
     for path in SURFACES[0].glob(pattern)
 )
 
 
 def test_shared_assets_exist() -> None:
-    assert "tokens.css" in SHARED
-    assert {"vendor/gsap.min.js", "vendor/ScrollTrigger.min.js"} <= set(SHARED)
+    assert {"tokens.css", "fonts/geist-latin-wght-normal.woff2", "fonts/geist-mono-latin-wght-normal.woff2"} <= set(SHARED)
 
 
 @pytest.mark.parametrize("relative", SHARED)

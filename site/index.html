@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#08090b" />
+    <meta name="theme-color" content="#f7f7f5" />
     <title>Framewise demo: client feedback recordings to reviewed GitHub issues</title>
     <meta name="description" content="Replay of a real Framewise run: a client feedback recording analyzed by Gemini and routed into reviewable GitHub issues." />
     <meta property="og:type" content="website" />
@@ -15,269 +15,120 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href="fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="tokens.css" />
     <link rel="stylesheet" href="styles.css" />
-    <script src="boot.js"></script>
-    <script src="vendor/gsap.min.js" defer></script>
-    <script src="vendor/ScrollTrigger.min.js" defer></script>
-    <script src="motion.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#replay">Skip to the replay</a>
 
     <header class="topbar">
-      <a class="brand wordmark" href="#top" aria-label="Framewise, back to top">
-        <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="wordmark-text">Frame<em>wise</em></span>
-      </a>
-      <nav aria-label="Sections">
-        <ul class="topnav">
-          <li><a href="#how">How it works</a></li>
-          <li><a href="#routing">Routing</a></li>
-          <li><a href="#numbers">Numbers</a></li>
-          <li><a href="#replay">Replay</a></li>
-        </ul>
-      </nav>
-      <a class="topbar-gh" href="https://github.com/heykay-47/framewise" rel="noopener">GitHub</a>
+      <div class="wrap topbar-inner">
+        <a class="wordmark" href="#top" aria-label="Framewise, back to top">
+          <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="wordmark-text">Frame<em>wise</em></span>
+        </a>
+        <a class="topbar-link" href="https://github.com/heykay-47/framewise" rel="noopener">Source on GitHub</a>
+      </div>
     </header>
 
-    <main>
-      <section class="hero" id="top" aria-labelledby="hero-heading">
-        <div class="hero-glow" aria-hidden="true"></div>
-        <div class="wrap hero-copy">
-          <p class="eyebrow hero-reveal"><span class="rec-dot" aria-hidden="true"></span>Hosted replay of a real Gemini run</p>
-          <h1 id="hero-heading" class="hero-title">
-            <span class="line"><span class="line-inner">Client feedback recordings,</span></span>
-            <span class="line"><span class="line-inner">turned into <em class="serif">reviewed</em></span></span>
-            <span class="line"><span class="line-inner">GitHub issues.</span></span>
-          </h1>
-          <p class="hero-sub hero-reveal">Framewise watches a feedback call, finds each request with its timestamp and quote, and drafts an issue that a person must approve.</p>
-          <div class="hero-ctas hero-reveal">
-            <a class="button button-primary" href="#replay">Try the replay</a>
-            <a class="button button-ghost" href="https://github.com/heykay-47/framewise" rel="noopener">Source on GitHub</a>
-          </div>
-          <p class="hero-note hero-reveal">Publishing is disabled in this demo. Nothing is written to GitHub.</p>
-        </div>
-
-        <figure class="wrap reel hero-reveal" aria-labelledby="reel-caption">
-          <div class="reel-screen">
-            <img id="reel-thumb" alt="" width="480" height="360" decoding="async" hidden />
-            <span class="reel-screen-label" id="reel-duration">14:25</span>
-          </div>
-          <div class="reel-body">
-            <figcaption class="reel-head">
-              <span class="reel-kicker">Source recording</span>
-              <span class="reel-title" id="reel-caption" data-fill="video-title">UX Group Feedback: Threaded discussions (GitLab Unfiltered)</span>
-            </figcaption>
-            <div class="reel-track" id="reel-track" aria-hidden="true">
-              <div class="reel-sprockets"></div>
-              <div class="reel-playhead"><span></span></div>
-            </div>
-            <ol class="reel-findings" id="reel-findings"></ol>
-          </div>
-        </figure>
+    <main class="wrap" id="top">
+      <section class="intro" aria-labelledby="intro-heading">
+        <h1 id="intro-heading">Client feedback recordings to reviewed GitHub issues</h1>
+        <p class="intro-copy">Framewise sends a feedback call to Gemini, finds each request with its timestamp and quote, and drafts an issue that a person must approve. Pick a result below, jump to its moment in the video, and approve a candidate to see the exact issue.</p>
+        <p class="intro-note">Replay of a real Gemini analysis. Publishing is disabled, so nothing is written to GitHub.</p>
       </section>
 
-      <section class="story" id="how" aria-labelledby="how-heading">
-        <div class="wrap">
-          <header class="section-head">
-            <p class="eyebrow">How it works</p>
-            <h2 id="how-heading" class="section-title">From a recording to an issue, <em class="serif">in five steps</em>.</h2>
-          </header>
-          <div class="story-stage">
-            <div class="story-rail" aria-hidden="true"><span class="story-rail-fill"></span></div>
-            <ol class="story-steps">
-              <li class="story-step">
-                <div class="story-text">
-                  <span class="story-num">01</span>
-                  <h3>Recording</h3>
-                  <p>A client call or screen recording goes in, with a short note about the project.</p>
-                </div>
-                <div class="story-card">
-                  <p class="card-kicker">Input</p>
-                  <p class="card-title" data-fill="video-title">UX Group Feedback: Threaded discussions (GitLab Unfiltered)</p>
-                  <dl class="card-facts">
-                    <div><dt>Length</dt><dd data-fill="video-duration">14:25</dd></div>
-                    <div><dt>Project note</dt><dd data-fill="context-title">GitLab comment threads redesign</dd></div>
-                  </dl>
-                </div>
-              </li>
-              <li class="story-step">
-                <div class="story-text">
-                  <span class="story-num">02</span>
-                  <h3>Gemini video analysis</h3>
-                  <p>Gemini watches the whole video and returns each finding with a timestamp, a quote and what was on screen.</p>
-                </div>
-                <div class="story-card">
-                  <p class="card-kicker"><span class="timecode" data-fill="quote-time">00:06:50</span> Client quote</p>
-                  <blockquote class="card-quote" data-fill="quote-text">“So here we say commented, commented, commented over and over when it seems like that's just implied... I noticed on the right that it had been removed.”</blockquote>
-                  <p class="card-foot"><span data-fill="model">gemini-3.5-flash-lite</span> · <span data-fill="analysis-seconds">23.9 s</span> · <span data-fill="video-tokens">78,720</span> video tokens</p>
-                </div>
-              </li>
-              <li class="story-step">
-                <div class="story-text">
-                  <span class="story-num">03</span>
-                  <h3>Validation and routing</h3>
-                  <p>Deterministic Python checks the schema and timestamps, merges duplicates and applies the routing policy.</p>
-                </div>
-                <div class="story-card">
-                  <p class="card-kicker">Routed in this replay</p>
-                  <ul class="route-bars" id="story-routes">
-                    <li class="candidate"><span>Candidate</span><b>2</b></li>
-                    <li class="withheld_result"><span>Withheld result</span><b>1</b></li>
-                  </ul>
-                  <p class="card-foot">Withheld reason: <code data-fill="withheld-reason">non_actionable_commentary</code></p>
-                </div>
-              </li>
-              <li class="story-step">
-                <div class="story-text">
-                  <span class="story-num">04</span>
-                  <h3>Human approval</h3>
-                  <p>A reviewer reads the exact issue before anything is written. Visually inferred findings need an extra confirmation.</p>
-                </div>
-                <div class="story-card">
-                  <p class="card-kicker">Waiting for a person</p>
-                  <p class="card-title" data-fill="candidate-title">Remove repeated 'commented' label</p>
-                  <div class="card-approve"><span class="fake-check" aria-hidden="true"></span>Approve</div>
-                </div>
-              </li>
-              <li class="story-step">
-                <div class="story-text">
-                  <span class="story-num">05</span>
-                  <h3>GitHub issue</h3>
-                  <p>Only approved findings become issues. Each one carries its quote, timestamps and a hash of the source video.</p>
-                </div>
-                <div class="story-card">
-                  <p class="card-kicker"><span class="gh-dot" aria-hidden="true"></span>Open issue</p>
-                  <p class="card-title" data-fill="candidate-title">Remove repeated 'commented' label</p>
-                  <p class="card-foot">In a real run, Framewise created <span data-fill="proof-count">3</span> issues like this one.</p>
-                </div>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </section>
+      <p id="load-error" class="inline-error" role="alert" hidden></p>
 
-      <section class="routing" id="routing" aria-labelledby="routing-heading">
-        <div class="wrap">
-          <header class="section-head">
-            <p class="eyebrow">Routing policy</p>
-            <h2 id="routing-heading" class="section-title">Not every comment is a <em class="serif">task</em>.</h2>
-            <p class="section-lede">Each finding lands in one of four routes. Only candidates can become issues. Examples come from the acceptance recording, not this replay.</p>
-          </header>
-          <ul class="route-cards">
-            <li class="route-card candidate">
-              <span class="route-pill">Candidate</span>
-              <p class="route-what">A clear request. Framewise drafts the issue and waits for approval.</p>
-              <p class="route-example">“Change the hero button label.”</p>
-              <p class="route-count">In this replay: <b data-route-count="candidate">2</b></p>
-            </li>
-            <li class="route-card clarification_request">
-              <span class="route-pill">Clarification request</span>
-              <p class="route-what">Too vague to act on. Framewise asks the client a question instead of inventing a change.</p>
-              <p class="route-example">“Something feels off about pricing.”</p>
-              <p class="route-count">In this replay: <b data-route-count="clarification_request">0</b></p>
-            </li>
-            <li class="route-card manual_review">
-              <span class="route-pill">Manual review</span>
-              <p class="route-what">Seen on screen but never said. A reviewer must confirm it before approving.</p>
-              <p class="route-example">A visible form anomaly with no spoken request.</p>
-              <p class="route-count">In this replay: <b data-route-count="manual_review">0</b></p>
-            </li>
-            <li class="route-card withheld_result">
-              <span class="route-pill">Withheld result</span>
-              <p class="route-what">Praise, open questions, or the presenter describing their own work. Logged, never approvable.</p>
-              <p class="route-example">The presenter says “I removed the borders.”</p>
-              <p class="route-count">In this replay: <b data-route-count="withheld_result">1</b></p>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section class="numbers" id="numbers" aria-labelledby="numbers-heading">
-        <div class="wrap">
-          <header class="section-head">
-            <p class="eyebrow">Numbers</p>
-            <h2 id="numbers-heading" class="section-title">Measured, <em class="serif">not promised</em>.</h2>
-          </header>
-          <div class="number-groups">
-            <div class="number-group">
-              <h3>This replay</h3>
-              <dl class="number-grid">
-                <div><dt>Gemini analysis time</dt><dd><span class="count" data-source="analysis-seconds" data-count="23.85" data-format="seconds">23.9 s</span></dd></div>
-                <div><dt>Video input tokens</dt><dd><span class="count" data-source="video-tokens" data-count="78720" data-format="int">78,720</span></dd></div>
-                <div><dt>Results routed</dt><dd><span class="count" data-source="result-count" data-count="3" data-format="int">3</span></dd></div>
-              </dl>
-            </div>
-            <div class="number-group">
-              <h3>Acceptance recording</h3>
-              <dl class="number-grid">
-                <div><dt>Watching and writing issues by hand</dt><dd><span class="count" data-count="1132" data-format="duration">18 min 52 s</span></dd></div>
-                <div><dt>Active human time with Framewise</dt><dd class="accent"><span class="count" data-count="246" data-format="duration">4 min 6 s</span></dd></div>
-                <div><dt>Approved GitHub issues created</dt><dd><span class="count" data-count="3" data-format="int">3</span></dd></div>
-              </dl>
-            </div>
-          </div>
-          <p class="footnote">Acceptance figures come from one synthetic recording with six planned cases, not a general benchmark. The full evaluation is in the <a href="https://github.com/heykay-47/framewise#results-from-the-acceptance-recording" rel="noopener">README</a>.</p>
-        </div>
-      </section>
-
-      <section class="replay" id="replay" aria-labelledby="replay-heading">
-        <div class="wrap">
-          <header class="section-head">
-            <p class="eyebrow">Interactive replay</p>
-            <h2 id="replay-heading" class="section-title">Try the <em class="serif">replay</em>.</h2>
-            <p class="section-lede">The real output of one Gemini run on a public GitLab UX call. Pick a result, jump to its moment in the video, and approve a candidate to see the exact issue.</p>
-          </header>
-
-          <p id="load-error" class="inline-error" role="alert" hidden></p>
-
-          <div class="replay-top">
-            <section class="panel player-panel" aria-labelledby="video-heading">
-              <p class="panel-kicker">Source recording</p>
-              <h3 id="video-heading" class="panel-title">Loading recording...</h3>
-              <div class="video-stage" id="video-stage"></div>
-              <div class="timeline" aria-labelledby="timeline-label">
-                <div class="timeline-axis">
-                  <span id="timeline-label">Evidence timeline</span>
-                  <span><span id="timeline-start">00:00:00</span> to <span id="timeline-end">00:00:00</span></span>
-                </div>
-                <div class="timeline-track" id="timeline-track"></div>
-                <ul class="legend" id="legend"></ul>
+      <section class="replay" id="replay" aria-label="Interactive replay">
+        <div class="replay-top">
+          <section class="panel player-panel" aria-labelledby="video-heading">
+            <p class="panel-kicker">Source recording</p>
+            <h2 id="video-heading" class="panel-title">Loading recording...</h2>
+            <div class="video-stage" id="video-stage"></div>
+            <div class="timeline" aria-labelledby="timeline-label">
+              <div class="timeline-axis">
+                <span id="timeline-label">Evidence timeline</span>
+                <span><span id="timeline-start">00:00:00</span> to <span id="timeline-end">00:00:00</span></span>
               </div>
-            </section>
-
-            <section class="panel analysis-panel" aria-labelledby="analysis-heading">
-              <p class="panel-kicker">Analysis</p>
-              <h3 id="analysis-heading" class="panel-title">What Gemini returned</h3>
-              <dl class="stats" id="stats"></dl>
-              <p class="analysis-summary" id="analysis-summary"></p>
-              <details class="context-details">
-                <summary>Context given to Gemini</summary>
-                <pre id="project-context"></pre>
-              </details>
-            </section>
-          </div>
-
-          <section class="review" aria-labelledby="review-heading">
-            <div class="review-heading">
-              <h3 id="review-heading" class="panel-title">Routed results</h3>
-              <p class="muted">Pick a result to inspect its evidence. Only candidates can be approved.</p>
-            </div>
-            <div class="review-layout">
-              <nav class="panel review-queue" aria-label="Routed results" id="queue"></nav>
-              <article class="panel review-detail" id="detail" aria-live="polite"></article>
+              <div class="timeline-track" id="timeline-track"></div>
+              <ul class="legend" id="legend"></ul>
             </div>
           </section>
+
+          <section class="panel analysis-panel" aria-labelledby="analysis-heading">
+            <p class="panel-kicker">Analysis</p>
+            <h2 id="analysis-heading" class="panel-title">What Gemini returned</h2>
+            <dl class="stats" id="stats"></dl>
+            <p class="analysis-summary" id="analysis-summary"></p>
+            <details class="context-details">
+              <summary>Context given to Gemini</summary>
+              <pre id="project-context"></pre>
+            </details>
+          </section>
+        </div>
+
+        <section class="review" aria-labelledby="review-heading">
+          <div class="review-heading">
+            <h2 id="review-heading" class="panel-title">Routed results</h2>
+            <p class="muted">Pick a result to inspect its evidence. Only candidates can be approved.</p>
+          </div>
+          <div class="review-layout">
+            <nav class="panel review-queue" aria-label="Routed results" id="queue"></nav>
+            <article class="panel review-detail" id="detail" aria-live="polite"></article>
+          </div>
+        </section>
+      </section>
+
+      <section class="reference" id="reference" aria-labelledby="reference-heading">
+        <h2 id="reference-heading">Reference</h2>
+        <div class="reference-grid">
+          <div class="reference-block">
+            <h3>How it works</h3>
+            <ol class="steps">
+              <li><b>Recording.</b> A client call or screen recording goes in, with a short project note.</li>
+              <li><b>Gemini analysis.</b> Gemini returns each finding with a timestamp, a quote and what was on screen.</li>
+              <li><b>Validation and routing.</b> Deterministic Python checks timestamps, merges duplicates and applies the routing policy.</li>
+              <li><b>Human approval.</b> A reviewer reads the exact issue first. Visually inferred findings need an extra confirmation.</li>
+              <li><b>GitHub issue.</b> Only approved findings become issues, each with its quote, timestamps and a hash of the source video.</li>
+            </ol>
+          </div>
+
+          <div class="reference-block">
+            <h3>Routing policy</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">Route</th><th scope="col">Meaning</th><th scope="col" class="num">Replay</th></tr></thead>
+                <tbody>
+                  <tr class="candidate"><th scope="row"><span class="route-dot"></span>Candidate</th><td>A clear request. Drafted as an issue that waits for approval.</td><td class="num" data-route-count="candidate">2</td></tr>
+                  <tr class="clarification_request"><th scope="row"><span class="route-dot"></span>Clarification request</th><td>Too vague to act on. Framewise asks the client a question instead.</td><td class="num" data-route-count="clarification_request">0</td></tr>
+                  <tr class="manual_review"><th scope="row"><span class="route-dot"></span>Manual review</th><td>Seen on screen but never said. A reviewer must confirm it first.</td><td class="num" data-route-count="manual_review">0</td></tr>
+                  <tr class="withheld_result"><th scope="row"><span class="route-dot"></span>Withheld result</th><td>Praise, open questions or the presenter describing their own work. Logged, never approvable.</td><td class="num" data-route-count="withheld_result">1</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="reference-block">
+            <h3>Acceptance measurements</h3>
+            <div class="table-wrap">
+              <table>
+                <tbody>
+                  <tr><th scope="row">Watching and writing issues by hand</th><td class="num">18 min 52 s</td></tr>
+                  <tr><th scope="row">Active human time with Framewise</th><td class="num">4 min 6 s</td></tr>
+                  <tr><th scope="row">Approved GitHub issues created</th><td class="num">3</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="footnote">From one synthetic recording with six planned cases, not a general benchmark. The full evaluation is in the <a href="https://github.com/heykay-47/framewise#results-from-the-acceptance-recording" rel="noopener">README</a>.</p>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="footer">
       <div class="wrap footer-inner">
-        <p class="brand wordmark"><span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="wordmark-text">Frame<em>wise</em></span></p>
-        <p class="muted">Recordings in, reviewed issues out. Built by heykay-47.</p>
+        <span>Framewise. Recordings in, reviewed issues out. Built by heykay-47.</span>
         <a href="https://github.com/heykay-47/framewise" rel="noopener">github.com/heykay-47/framewise</a>
       </div>
     </footer>

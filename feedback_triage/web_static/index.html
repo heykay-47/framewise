@@ -3,15 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#08090b" />
+    <meta name="theme-color" content="#f7f7f5" />
     <title>Feedback recordings</title>
     <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/tokens.css?v=1" />
-    <link rel="stylesheet" href="/styles.css?v=4" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <div class="stage-light" aria-hidden="true"></div>
-    <header class="app-header" data-intro>
+    <header class="app-header">
       <div class="brand-bar">
         <a class="wordmark" href="/" aria-label="Framewise home">
           <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -21,14 +20,13 @@
         <button id="new-recording" class="button button-quiet" type="button">New recording</button>
       </div>
       <div class="app-intro">
-        <p class="eyebrow">Feedback triage / local workspace</p>
-        <h1>Feedback <em>recordings</em></h1>
+        <h1>Feedback recordings</h1>
         <p class="lede">Review the source, inspect the evidence, and approve only what is ready.</p>
       </div>
     </header>
 
     <main id="app" class="app-shell">
-      <section id="upload-panel" class="panel upload-panel" aria-labelledby="upload-heading" data-intro>
+      <section id="upload-panel" class="panel upload-panel" aria-labelledby="upload-heading">
         <div class="section-heading">
           <div>
             <p class="eyebrow"><span class="eyebrow-index">01</span> Source</p>
@@ -206,8 +204,7 @@
       </form>
     </dialog>
 
-    <script src="/vendor/gsap.min.js" defer></script>
-    <script src="/motion.js?v=1" defer></script>
-    <script src="/app.js?v=4" defer></script>
+    <script src="/motion.js" defer></script>
+    <script src="/app.js" defer></script>
   </body>
 </html>

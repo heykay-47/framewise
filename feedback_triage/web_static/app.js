@@ -11,8 +11,8 @@
   const state = { file: null, recording: null, selectedId: null, objectUrl: null, polling: null, preview: null, recordings: [] };
   const $ = (id) => document.getElementById(id);
   const noop = () => {};
-  const motion = window.FrameMotion || { intro: noop, reveal: noop, stagger: noop, drawMarkers: noop, swap: noop, pop: noop, alert: noop, stageDone: noop, dialogOpen: noop, dialogClose: (dialog) => Promise.resolve(dialog.close()) };
-  // Polling re-renders the same views every 900 ms. These memos let an animation
+  const motion = window.FrameMotion || { reveal: noop, swap: noop, pop: noop, alert: noop, stageDone: noop, dialogOpen: noop, dialogClose: (dialog) => Promise.resolve(dialog.close()) };
+  // Polling re-renders the same views every 900 ms. These memos let a transition
   // play once per recording, or only when a stage or decision really changes.
   const played = new Set();
   const stageMemo = new Map();
@@ -200,8 +200,7 @@
       </section>`).join("");
     $("route-groups").querySelectorAll("[data-candidate-id]").forEach((button) => button.addEventListener("click", () => selectCandidate(button.dataset.candidateId)));
     const decisions = decisionMemo.get(recording.recording_id);
-    if (firstTime(`queue:${recording.recording_id}`)) motion.stagger($("route-groups").querySelectorAll(".route-group h4, .route-description, .queue-card, .route-group > .muted"));
-    else if (decisions) all.filter((candidate) => decisions[candidate.candidate_id] !== candidate.decision).forEach((candidate) => motion.pop($("route-groups").querySelector(`[data-candidate-id="${CSS.escape(candidate.candidate_id)}"] .decision-chip`)));
+    if (decisions) all.filter((candidate) => decisions[candidate.candidate_id] !== candidate.decision).forEach((candidate) => motion.pop($("route-groups").querySelector(`[data-candidate-id="${CSS.escape(candidate.candidate_id)}"] .decision-chip`)));
     decisionMemo.set(recording.recording_id, Object.fromEntries(all.map((candidate) => [candidate.candidate_id, candidate.decision])));
     renderTimeline(recording, all);
     const approved = all.filter((candidate) => candidate.decision === "approved" && approvalEligible(candidate));
@@ -261,7 +260,6 @@
     $("timeline-track").innerHTML = markers.map(({ candidate, seconds, fallback, text, aria, position, offset }) =>
       `<button class="timeline-marker ${escapeHtml(candidate.route)}${fallback ? " frame-fallback" : ""}${offset ? " is-stacked" : ""}${position < 8 ? " label-start" : position > 92 ? " label-end" : ""} ${candidate.candidate_id === state.selectedId ? "is-selected" : ""}" style="left:${position}%;--stack:${offset}" data-candidate-id="${escapeHtml(candidate.candidate_id)}" data-seconds="${seconds}" type="button" aria-label="${escapeHtml(candidate.route_label)} ${escapeHtml(candidate.title)}, ${escapeHtml(aria)}"><i class="marker-pin" aria-hidden="true"></i><span>${escapeHtml(text)}</span></button>`
     ).join("");
-    if (markers.length && firstTime(`markers:${recording.recording_id}`)) motion.drawMarkers($("timeline-track").querySelectorAll(".marker-pin"));
     $("timeline-track").querySelectorAll("[data-candidate-id]").forEach((marker) => marker.addEventListener("click", () => {
       selectCandidate(marker.dataset.candidateId);
       seek(Number(marker.dataset.seconds));
@@ -411,6 +409,5 @@
   // Route every dismissal through the animated close so exit matches entry.
   $("approval-dialog").addEventListener("cancel", (event) => { event.preventDefault(); motion.dialogClose($("approval-dialog")); });
   $("approval-dialog").querySelectorAll("button[value=cancel]").forEach((button) => button.addEventListener("click", (event) => { event.preventDefault(); motion.dialogClose($("approval-dialog")); }));
-  motion.intro(document.querySelectorAll("[data-intro]"));
   boot();
 })();
