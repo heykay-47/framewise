@@ -13,6 +13,15 @@ const ROUTE_NO_APPROVAL = {
 
 const state = { data: null, results: [], selected: -1, approved: new Set(), confirmed: new Set(), player: null, playerReady: false };
 const $ = (id) => document.getElementById(id);
+// motion.js is optional; the replay must work when it is missing or throws.
+const motion = (name, ...args) => {
+  try {
+    const hooks = window.FramewiseMotion;
+    if (hooks && typeof hooks[name] === "function") hooks[name](...args);
+  } catch (error) {
+    /* animation is decoration */
+  }
+};
 
 function el(tag, attrs, children) {
   const node = document.createElement(tag);
@@ -117,7 +126,124 @@ function jumpTo(index, seconds) {
   seek(seconds);
 }
 
-/* ---------- Header sections ---------- */
+function shortTime(seconds) {
+  const total = Math.max(0, Math.round(num(seconds) || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+function evidenceSpans() {
+  const spans = [];
+  state.results.forEach((result, index) => {
+    arr(result.evidence).forEach((item) => {
+      const start = num(item && item.start_seconds);
+      if (start === null) return;
+      spans.push({ index, start, end: Math.max(start, num(item.end_seconds) ?? start), result });
+    });
+  });
+  return spans.sort((a, b) => a.start - b.start);
+}
+
+/* ---------- Showcase sections (hero, story, routing, numbers) ---------- */
+
+function fill(key, value) {
+  for (const node of document.querySelectorAll(`[data-fill="${key}"]`)) node.textContent = value;
+}
+
+function countRoute(key) {
+  return state.results.filter((r) => routeKey(r) === key).length;
+}
+
+function renderReel() {
+  const video = state.data.video || {};
+  const id = youtubeId();
+  const thumb = $("reel-thumb");
+  if (id) {
+    thumb.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    thumb.hidden = false;
+  }
+  $("reel-duration").textContent = shortTime(duration());
+  fill("video-title", str(video.title) || "Client feedback recording");
+
+  const total = duration();
+  const track = $("reel-track");
+  for (const old of track.querySelectorAll(".reel-marker")) old.remove();
+  const spans = evidenceSpans();
+  spans.forEach((span) => {
+    const marker = el("span", { class: `reel-marker ${routeKey(span.result)}`, "data-index": span.index });
+    const left = Math.min(100, (span.start / total) * 100);
+    marker.style.left = `${left}%`;
+    marker.style.width = `${Math.max(0.8, Math.min(100 - left, ((span.end - span.start) / total) * 100))}%`;
+    marker.style.setProperty("--at", String(span.start / total));
+    track.append(marker);
+  });
+
+  const seen = new Set();
+  const ordered = spans.filter((span) => !seen.has(span.index) && seen.add(span.index));
+  $("reel-findings").replaceChildren(...ordered.map((span) => el("li", { class: `reel-finding ${routeKey(span.result)}`, "data-index": span.index }, [
+    el("span", { class: "reel-finding-time", text: timecode(span.start) }),
+    el("span", { class: "reel-finding-route", text: routeLabel(span.result) }),
+    el("span", { class: "reel-finding-title", text: str(span.result.title) || "Untitled result" }),
+  ])));
+}
+
+function renderStory() {
+  const analysis = state.data.analysis || {};
+  const context = str(state.data.project_context).match(/^#\s*Project context:\s*(.+)$/m);
+  fill("video-duration", shortTime(duration()));
+  fill("context-title", context ? context[1].trim() : "Provided");
+
+  const quoted = state.results.find((r) => arr(r.evidence).some((e) => e && str(e.client_quote)));
+  if (quoted) {
+    const item = arr(quoted.evidence).find((e) => e && str(e.client_quote));
+    fill("quote-time", timecode(item.start_seconds));
+    fill("quote-text", `“${str(item.client_quote)}”`);
+  }
+  fill("model", str(analysis.model) || "Gemini");
+  const seconds = num(analysis.timings && analysis.timings.analysis_seconds);
+  if (seconds !== null) fill("analysis-seconds", `${seconds.toFixed(1)} s`);
+  const videoTokens = num(analysis.video_input_tokens);
+  if (videoTokens !== null) fill("video-tokens", videoTokens.toLocaleString("en-US"));
+
+  const present = Object.keys(ROUTES).filter((key) => countRoute(key));
+  $("story-routes").replaceChildren(...present.map((key) => {
+    const bar = el("li", { class: key }, [el("span", { text: ROUTES[key].label }), el("b", { text: String(countRoute(key)) })]);
+    bar.style.setProperty("--share", String(countRoute(key) / Math.max(1, state.results.length)));
+    return bar;
+  }));
+  const reason = state.results.map((r) => str(r.reason_code)).find(Boolean);
+  const reasonNode = document.querySelector('[data-fill="withheld-reason"]');
+  if (reason) fill("withheld-reason", reason);
+  else if (reasonNode) reasonNode.parentElement.hidden = true;
+
+  const candidate = state.results.find((r) => routeKey(r) === "candidate" && r.issue_preview);
+  if (candidate) fill("candidate-title", str(candidate.issue_preview.title) || str(candidate.title));
+  fill("proof-count", String(arr(state.data.proof_issue_urls).length));
+
+  for (const node of document.querySelectorAll("[data-route-count]")) node.textContent = String(countRoute(node.dataset.routeCount));
+
+  const counts = { "analysis-seconds": seconds, "video-tokens": videoTokens, "result-count": state.results.length };
+  for (const node of document.querySelectorAll("[data-source]")) {
+    const value = counts[node.dataset.source];
+    if (value === null || value === undefined) continue;
+    node.dataset.count = String(value);
+    node.textContent = formatCount(value, node.dataset.format);
+  }
+}
+
+function formatCount(value, format) {
+  if (format === "seconds") return `${value.toFixed(1)} s`;
+  if (format === "duration") {
+    const total = Math.round(value);
+    return `${Math.floor(total / 60)} min ${total % 60} s`;
+  }
+  return Math.round(value).toLocaleString("en-US");
+}
+window.formatCount = formatCount;
+
+/* ---------- Replay header sections ---------- */
 
 function renderVideoMeta() {
   const video = state.data.video || {};
@@ -128,16 +254,7 @@ function renderVideoMeta() {
 function renderTimeline() {
   const track = $("timeline-track");
   const total = duration();
-  const spans = [];
-  state.results.forEach((result, index) => {
-    arr(result.evidence).forEach((item) => {
-      const start = num(item && item.start_seconds);
-      if (start === null) return;
-      const end = Math.max(start, num(item.end_seconds) ?? start);
-      spans.push({ index, start, end, result });
-    });
-  });
-  spans.sort((a, b) => a.start - b.start);
+  const spans = evidenceSpans();
   const laneEnds = [];
   for (const span of spans) {
     let lane = laneEnds.findIndex((end) => end <= span.start);
@@ -198,7 +315,7 @@ function renderQueue() {
     return;
   }
   $("queue").replaceChildren(...groups.map((group) => el("div", { class: "route-group" }, [
-    el("h3", {}, [routeLabel(group.items[0][0]), el("span", { text: String(group.items.length) })]),
+    el("h4", {}, [routeLabel(group.items[0][0]), el("span", { text: String(group.items.length) })]),
     ...group.items.map(([result, index]) => {
       const start = firstSecond(result);
       return el("button", {
@@ -218,7 +335,7 @@ function renderQueue() {
 /* ---------- Detail ---------- */
 
 function section(title, content) {
-  return content ? el("section", { class: "detail-section" }, [el("h4", { text: title }), content]) : null;
+  return content ? el("section", { class: "detail-section" }, [el("h5", { text: title }), content]) : null;
 }
 
 function paragraph(value) {
@@ -248,7 +365,7 @@ function renderEvidence(result, index) {
 
 function renderApproval(result, index) {
   const key = routeKey(result);
-  const box = el("section", { class: "approval" }, [el("h4", { text: "Approval" })]);
+  const box = el("section", { class: "approval" }, [el("h5", { text: "Approval" })]);
   if (ROUTE_NO_APPROVAL[key] || result.approval_eligible === false || !result.issue_preview) {
     box.append(el("p", { class: "immutable-note", text: ROUTE_NO_APPROVAL[key] || "This result is not eligible for approval, so Framewise offers no approve action." }));
     return box;
@@ -262,7 +379,12 @@ function renderApproval(result, index) {
     type: "button",
     class: "button button-primary",
     disabled: needsConfirm && !state.confirmed.has(index),
-    onclick: () => { state.approved.add(index); render(); focusDetail(); },
+    onclick: () => {
+      state.approved.add(index);
+      render();
+      focusDetail();
+      motion("approved", $("detail").querySelector(".issue-preview"));
+    },
   }, ["Approve"]);
   if (needsConfirm) {
     const id = `confirm-${index}`;
@@ -320,7 +442,7 @@ function renderDetail() {
   const frame = num(result.evidence_frame_seconds);
   const parts = [
     el("span", { class: `route-label ${key}`, text: routeLabel(result) }),
-    el("h3", { class: "routed-result-title", tabindex: "-1", id: "detail-title", text: str(result.title) || "Untitled result" }),
+    el("h4", { class: "routed-result-title", tabindex: "-1", id: "detail-title", text: str(result.title) || "Untitled result" }),
     el("p", { class: "route-description", text: str(result.route_description) }),
     chips.length ? el("div", { class: "detail-meta" }, chips) : null,
     section("Summary", paragraph(result.summary)),
@@ -344,6 +466,7 @@ function select(index) {
   if (index === state.selected) return;
   state.selected = index;
   render();
+  motion("detailChanged", $("detail"));
 }
 
 function render() {
@@ -371,6 +494,7 @@ async function boot() {
     const box = $("load-error");
     box.textContent = `Could not load the demo data (${error.message}).`;
     box.hidden = false;
+    motion("dataReady");
     return;
   }
   if (!state.data || typeof state.data !== "object") state.data = {};
@@ -379,12 +503,15 @@ async function boot() {
     .map((r, i) => ({ r, i }))
     .sort((a, b) => ROUTES[routeKey(a.r)].order - ROUTES[routeKey(b.r)].order || (firstSecond(a.r) ?? 1e9) - (firstSecond(b.r) ?? 1e9) || a.i - b.i)
     .map(({ r }) => r);
+  renderReel();
+  renderStory();
   renderVideoMeta();
   setupPlayer();
   renderTimeline();
   renderAnalysis();
   state.selected = state.results.length ? 0 : -1;
   render();
+  motion("dataReady");
 }
 
 boot();
