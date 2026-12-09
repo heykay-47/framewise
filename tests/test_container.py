@@ -90,7 +90,7 @@ def test_container_smoke(tmp_path: Path) -> None:
 
         page = httpx.get(f"{base_url}/", timeout=5.0)
         assert page.status_code == 200
-        assert "Feedback Recording review" in page.text
+        assert "<title>Feedback recordings</title>" in page.text
 
         mounts = _docker(
             "exec",
