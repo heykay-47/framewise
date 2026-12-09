@@ -3,67 +3,88 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#102a43" />
+    <meta name="theme-color" content="#08090b" />
     <title>Feedback recordings</title>
-    <link rel="stylesheet" href="/styles.css?v=3" />
+    <link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/tokens.css?v=1" />
+    <link rel="stylesheet" href="/styles.css?v=4" />
   </head>
   <body>
-    <header class="app-header">
-      <div>
-        <p class="eyebrow">CREWORK / LOCAL WORKSPACE</p>
-        <h1>Feedback recordings</h1>
+    <div class="stage-light" aria-hidden="true"></div>
+    <header class="app-header" data-intro>
+      <div class="brand-bar">
+        <a class="wordmark" href="/" aria-label="Framewise home">
+          <span class="wordmark-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="wordmark-text">Frame<em>wise</em></span>
+        </a>
+        <span class="brand-scope">Local review</span>
+        <button id="new-recording" class="button button-quiet" type="button">New recording</button>
+      </div>
+      <div class="app-intro">
+        <p class="eyebrow">Feedback triage / local workspace</p>
+        <h1>Feedback <em>recordings</em></h1>
         <p class="lede">Review the source, inspect the evidence, and approve only what is ready.</p>
       </div>
-      <button id="new-recording" class="button button-quiet" type="button">New recording</button>
     </header>
 
     <main id="app" class="app-shell">
-      <section id="upload-panel" class="panel upload-panel" aria-labelledby="upload-heading">
+      <section id="upload-panel" class="panel upload-panel" aria-labelledby="upload-heading" data-intro>
         <div class="section-heading">
           <div>
-            <p class="eyebrow">01 / SOURCE</p>
+            <p class="eyebrow"><span class="eyebrow-index">01</span> Source</p>
             <h2 id="upload-heading">Add a recording</h2>
           </div>
           <span id="config-badge" class="status-badge">Checking local configuration...</span>
         </div>
-        <label id="drop-zone" class="drop-zone" for="video-file">
-          <span class="drop-icon" aria-hidden="true">+</span>
-          <strong>Drop a video here</strong>
-          <span>or choose a file from this device</span>
-          <span class="drop-hint">MP4, MOV, WebM, MKV, M4V, or AVI</span>
-          <input id="video-file" type="file" accept="video/*,.mkv,.avi,.m4v" />
-        </label>
-        <div class="existing-recording">
-          <label for="recording-picker">Or open a completed recording</label>
-          <select id="recording-picker" aria-describedby="recording-picker-help">
-            <option value="">Choose a persisted recording...</option>
-          </select>
-          <span id="recording-picker-help" class="muted">Completed ledgers are opened locally without rerunning Gemini.</span>
-        </div>
-        <div id="selected-file" class="selected-file" hidden>
-          <div>
-            <strong id="file-name"></strong>
-            <span id="file-meta"></span>
+        <div class="upload-grid">
+          <label id="drop-zone" class="drop-zone" for="video-file">
+            <span class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4" /><path d="m6.5 9.5 5.5-5.5 5.5 5.5" /><path d="M4 16v2.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V16" /></svg>
+            </span>
+            <strong>Drop a video here</strong>
+            <span>or choose a file from this device</span>
+            <span class="drop-hint">MP4, MOV, WebM, MKV, M4V, or AVI</span>
+            <input id="video-file" type="file" accept="video/*,.mkv,.avi,.m4v" />
+          </label>
+          <div class="upload-side">
+            <div class="existing-recording">
+              <label for="recording-picker">Or open a completed recording</label>
+              <select id="recording-picker" aria-describedby="recording-picker-help">
+                <option value="">Choose a persisted recording...</option>
+              </select>
+              <span id="recording-picker-help" class="muted">Completed ledgers are opened locally without rerunning Gemini.</span>
+            </div>
+            <div id="selected-file" class="selected-file" hidden>
+              <span class="file-glyph" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+              </span>
+              <div>
+                <strong id="file-name"></strong>
+                <span id="file-meta"></span>
+              </div>
+              <button id="remove-file" class="icon-button" type="button" aria-label="Remove selected file">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </div>
+            <div id="upload-error" class="inline-error" role="alert" hidden></div>
+            <div class="upload-actions">
+              <button id="upload-button" class="button button-primary" type="button" disabled>Validate recording</button>
+              <span id="upload-status" class="muted" aria-live="polite"></span>
+            </div>
           </div>
-          <button id="remove-file" class="icon-button" type="button" aria-label="Remove selected file">x</button>
-        </div>
-        <div id="upload-error" class="inline-error" role="alert" hidden></div>
-        <div class="upload-actions">
-          <button id="upload-button" class="button button-primary" type="button" disabled>Validate recording</button>
-          <span id="upload-status" class="muted" aria-live="polite"></span>
         </div>
       </section>
 
       <section id="analysis-panel" class="panel analysis-panel" aria-labelledby="analysis-heading" hidden>
         <div class="section-heading">
           <div>
-            <p class="eyebrow">02 / CHECK</p>
+            <p class="eyebrow"><span class="eyebrow-index">02</span> Check</p>
             <h2 id="analysis-heading">Verify the recording</h2>
           </div>
           <span id="recording-status" class="status-badge" aria-live="polite">Uploaded</span>
         </div>
         <div class="analysis-grid">
-          <div class="video-preview-wrap">
+          <div class="video-preview-wrap screen">
             <video id="preview-video" controls preload="metadata" aria-label="Feedback Recording preview"></video>
             <div id="preview-placeholder" class="video-placeholder">Your validated recording will appear here.</div>
           </div>
@@ -72,11 +93,13 @@
               <div><dt>File</dt><dd id="recording-name">-</dd></div>
               <div><dt>Media</dt><dd id="recording-media">-</dd></div>
               <div><dt>Size</dt><dd id="recording-size">-</dd></div>
-              <div><dt>Duration</dt><dd id="recording-duration">-</dd></div>
+              <div><dt>Duration</dt><dd id="recording-duration" class="mono">-</dd></div>
             </dl>
-            <button id="analyze-button" class="button button-primary button-wide" type="button">Analyze recording</button>
-            <button id="reanalyze-button" class="button button-secondary button-wide" type="button" hidden>Reanalyze as a new attempt</button>
-            <p id="reanalyze-warning" class="warning-copy" hidden>Reanalysis calls Gemini again and appends an attempt. Use it only when the stored result should be replaced.</p>
+            <div class="analysis-actions">
+              <button id="analyze-button" class="button button-primary button-wide" type="button">Analyze recording</button>
+              <button id="reanalyze-button" class="button button-secondary button-wide" type="button" hidden>Reanalyze as a new attempt</button>
+              <p id="reanalyze-warning" class="warning-copy" hidden>Reanalysis calls Gemini again and appends an attempt. Use it only when the stored result should be replaced.</p>
+            </div>
           </div>
         </div>
         <ol id="stage-list" class="stage-list" aria-label="Analysis stages" aria-live="polite"></ol>
@@ -86,7 +109,7 @@
       <section id="review-panel" class="review-panel" aria-labelledby="review-heading" hidden>
         <div class="review-heading section-heading">
           <div>
-            <p class="eyebrow">03 / REVIEW</p>
+            <p class="eyebrow"><span class="eyebrow-index">03</span> Review</p>
             <h2 id="review-heading">Make a decision</h2>
             <p id="video-summary" class="lede"></p>
           </div>
@@ -95,31 +118,39 @@
             <span id="issue-count" class="muted"></span>
           </div>
         </div>
-         <div id="publish-options" class="publish-options" hidden>
-           <label><input id="retry-failed" type="checkbox" /> Retry definitive GitHub failures</label>
-           <label><input id="retry-uncertain" type="checkbox" /> Retry an uncertain write only after reconciliation</label>
-           <label id="confirm-no-issue-option" hidden><input id="confirm-no-issue" type="checkbox" /> I certify that no Issue exists for the exact marker</label>
-           <div id="canonical-options" class="canonical-options" hidden>
-             <strong>Canonical Issue selection required</strong>
-             <p>Enter the existing Issue number for each conflict. No new Issue will be created until every conflict is resolved.</p>
-             <div id="canonical-selections"></div>
-           </div>
-         </div>
+        <div id="publish-options" class="publish-options" hidden>
+          <label><input id="retry-failed" type="checkbox" /> Retry definitive GitHub failures</label>
+          <label><input id="retry-uncertain" type="checkbox" /> Retry an uncertain write only after reconciliation</label>
+          <label id="confirm-no-issue-option" hidden><input id="confirm-no-issue" type="checkbox" /> I certify that no Issue exists for the exact marker</label>
+          <div id="canonical-options" class="canonical-options" hidden>
+            <strong>Canonical Issue selection required</strong>
+            <p>Enter the existing Issue number for each conflict. No new Issue will be created until every conflict is resolved.</p>
+            <div id="canonical-selections"></div>
+          </div>
+        </div>
 
         <div class="review-layout">
           <section class="review-video panel" aria-labelledby="video-heading">
             <div class="section-heading compact">
               <h3 id="video-heading">Recording timeline</h3>
-              <span id="timeline-duration" class="muted"></span>
+              <span id="timeline-duration" class="muted mono"></span>
             </div>
-            <div class="video-stage">
+            <div class="video-stage screen">
               <video id="review-video" controls preload="metadata" aria-label="Review video"></video>
             </div>
             <div id="timeline" class="timeline" aria-label="Evidence timeline">
               <div class="timeline-axis"><span>00:00:00</span><span id="timeline-end">00:00:00</span></div>
               <div id="timeline-track" class="timeline-track"></div>
             </div>
-            <p class="timeline-help">Select a span or marker to seek the recording. Numeric seconds remain available in each detail.</p>
+            <div class="timeline-foot">
+              <p class="timeline-help">Select a span or marker to seek the recording. Numeric seconds remain available in each detail.</p>
+              <ul class="route-legend" aria-label="Route colors">
+                <li class="legend-candidate">Candidate</li>
+                <li class="legend-clarification">Clarification</li>
+                <li class="legend-manual">Manual Review</li>
+                <li class="legend-withheld">Withheld</li>
+              </ul>
+            </div>
             <details class="trust-panel">
               <summary>Trust and processing details</summary>
               <dl id="trust-details" class="metadata-list trust-list"></dl>
@@ -148,14 +179,20 @@
       <div id="global-announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     </main>
 
+    <footer class="app-footer">
+      <span>Framewise runs locally. Nothing is published until you approve it.</span>
+    </footer>
+
     <dialog id="approval-dialog" class="approval-dialog" aria-labelledby="approval-dialog-title">
       <form method="dialog" class="dialog-card">
         <div class="section-heading compact">
           <div>
-            <p class="eyebrow">APPROVAL PAYLOAD</p>
+            <p class="eyebrow">Approval payload</p>
             <h2 id="approval-dialog-title">Review exact Issue text</h2>
           </div>
-          <button class="icon-button" value="cancel" aria-label="Close Approval preview">x</button>
+          <button class="icon-button" value="cancel" aria-label="Close Approval preview">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
         </div>
         <p id="approval-destination" class="muted"></p>
         <label for="approval-title">Issue title</label>
@@ -169,6 +206,8 @@
       </form>
     </dialog>
 
-    <script src="/app.js" defer></script>
+    <script src="/vendor/gsap.min.js" defer></script>
+    <script src="/motion.js?v=1" defer></script>
+    <script src="/app.js?v=4" defer></script>
   </body>
 </html>

@@ -10,6 +10,14 @@
   ];
   const state = { file: null, recording: null, selectedId: null, objectUrl: null, polling: null, preview: null, recordings: [] };
   const $ = (id) => document.getElementById(id);
+  const noop = () => {};
+  const motion = window.FrameMotion || { intro: noop, reveal: noop, stagger: noop, drawMarkers: noop, swap: noop, pop: noop, alert: noop, stageDone: noop, dialogOpen: noop, dialogClose: (dialog) => Promise.resolve(dialog.close()) };
+  // Polling re-renders the same views every 900 ms. These memos let an animation
+  // play once per recording, or only when a stage or decision really changes.
+  const played = new Set();
+  const stageMemo = new Map();
+  const decisionMemo = new Map();
+  function firstTime(key) { if (played.has(key)) return false; played.add(key); return true; }
 
   function announce(message) { $("global-announcement").textContent = message; }
   function escapeHtml(value) {
@@ -39,7 +47,16 @@
     }
     return payload;
   }
-  function showError(element, message) { element.textContent = message; element.hidden = false; }
+  function showError(element, message) {
+    const changed = element.hidden || element.textContent !== message;
+    element.textContent = message; element.hidden = false;
+    if (changed) motion.alert(element);
+  }
+  function showPanel(element, key) {
+    const wasHidden = element.hidden;
+    element.hidden = false;
+    if (wasHidden && firstTime(key)) motion.reveal(element);
+  }
   function hideError(element) { element.hidden = true; element.textContent = ""; }
   function resetUpload() {
     state.file = null;
@@ -49,6 +66,7 @@
     state.objectUrl = null;
     $("video-file").value = "";
     $("selected-file").hidden = true;
+    $("drop-zone").classList.remove("has-file");
     $("recording-picker").value = "";
     $("upload-button").disabled = true;
     $("analysis-panel").hidden = true;
@@ -70,15 +88,30 @@
     $("file-meta").textContent = `${file.type || "video"} | ${formatBytes(file.size)}`;
     $("selected-file").hidden = false;
     $("upload-button").disabled = false;
+    $("drop-zone").classList.add("has-file");
+    motion.pop($("selected-file"));
     announce(`Selected ${file.name}.`);
   }
   function renderStageList(recording) {
-    $("stage-list").innerHTML = (recording.stages || stageOrder.map(([key]) => ({ key, state: recording.stage.key === key ? recording.stage.state : "pending" }))).map((stage) => {
+    const stages = recording.stages || stageOrder.map(([key]) => ({ key, state: recording.stage.key === key ? recording.stage.state : "pending" }));
+    const list = $("stage-list");
+    const markup = stages.map((stage, index) => {
       const item = stage.state;
       const label = stage.label || stage.key;
       const stateLabel = item.replaceAll("_", " ");
-      return `<li class="stage-item ${item}" aria-label="${escapeHtml(label)}: ${escapeHtml(stateLabel)}"><span>${escapeHtml(label)}</span><span class="stage-state">${escapeHtml(stateLabel)}</span></li>`;
+      return `<li class="stage-item ${escapeHtml(item)}" data-stage="${escapeHtml(stage.key)}" aria-label="${escapeHtml(label)}: ${escapeHtml(stateLabel)}"><span class="stage-node" aria-hidden="true"></span><span class="stage-rail" aria-hidden="true"><span class="stage-fill"></span></span><span class="stage-index" aria-hidden="true">${String(index + 1).padStart(2, "0")}</span><span class="stage-label">${escapeHtml(label)}</span><span class="stage-state">${escapeHtml(stateLabel)}</span></li>`;
     }).join("");
+    // Rewriting identical markup would restart the running pulse and re-announce the list.
+    if (list.dataset.markup !== markup) { list.innerHTML = markup; list.dataset.markup = markup; }
+    const previous = stageMemo.get(recording.recording_id);
+    stageMemo.set(recording.recording_id, Object.fromEntries(stages.map((stage) => [stage.key, stage.state])));
+    if (!previous) return;
+    stages.forEach((stage) => {
+      if (previous[stage.key] === stage.state) return;
+      const item = list.querySelector(`[data-stage="${CSS.escape(stage.key)}"]`);
+      if (stage.state === "completed") motion.stageDone(item);
+      if (stage.state === "failed") motion.alert(item);
+    });
   }
   function renderRecordingPicker(recordings) {
     state.recordings = recordings;
@@ -88,15 +121,18 @@
   }
   function renderFailure(recording) {
     const box = $("analysis-error");
-    if (!recording.failure) { hideError(box); return; }
-    box.innerHTML = `<strong>${escapeHtml(recording.failure.code)}</strong><p>${escapeHtml(recording.failure.message)}</p><span class="muted">${recording.failure.retryable ? "This state can be retried after the cause is addressed." : "The app has not taken an unsafe next action."}</span>`;
+    if (!recording.failure) { hideError(box); delete box.dataset.failure; return; }
+    const key = `${recording.recording_id}:${recording.failure.code}:${recording.failure.message}`;
+    box.innerHTML = `<strong class="failure-code">${escapeHtml(recording.failure.code)}</strong><p>${escapeHtml(recording.failure.message)}</p><span class="muted">${recording.failure.retryable ? "This state can be retried after the cause is addressed." : "The app has not taken an unsafe next action."}</span>`;
     box.hidden = false;
+    if (box.dataset.failure !== key) { box.dataset.failure = key; motion.alert(box); }
   }
   function setRecording(recording) {
     state.recording = recording;
     $("recording-picker").value = recording.recording_id;
-    $("analysis-panel").hidden = false;
+    showPanel($("analysis-panel"), `analysis:${recording.recording_id}`);
     $("recording-status").textContent = recording.status.replaceAll("_", " ");
+    $("recording-status").dataset.status = recording.status;
     $("recording-name").textContent = recording.filename;
     $("recording-media").textContent = recording.media_type;
     $("recording-size").textContent = formatBytes(recording.size_bytes);
@@ -106,7 +142,7 @@
     const ready = recording.status === "ready_for_review" || recording.status === "published";
     const fingerprintMismatch = recording.failure && recording.failure.code === "fingerprint_mismatch";
     const canReanalyze = ready || fingerprintMismatch;
-    $("review-panel").hidden = !ready;
+    if (ready) showPanel($("review-panel"), `review:${recording.recording_id}`); else $("review-panel").hidden = true;
     $("analyze-button").disabled = recording.status === "analyzing" || recording.status === "publishing" || fingerprintMismatch;
     $("reanalyze-button").hidden = !canReanalyze;
     $("reanalyze-warning").hidden = !canReanalyze;
@@ -150,8 +186,8 @@
     $("timeline-duration").textContent = timecode(recording.duration_seconds);
     $("timeline-end").textContent = timecode(recording.duration_seconds);
     $("route-groups").innerHTML = groups.map((group) => `
-      <section class="route-group" aria-labelledby="group-${escapeHtml(group.key)}">
-        <h4 id="group-${escapeHtml(group.key)}">${escapeHtml(group.label)} <span>${routedResults(group).length}</span></h4>
+      <section class="route-group" data-route="${escapeHtml(group.key)}" aria-labelledby="group-${escapeHtml(group.key)}">
+        <h4 id="group-${escapeHtml(group.key)}">${escapeHtml(group.label)} <span class="group-count">${routedResults(group).length}</span></h4>
         <p class="route-description">${escapeHtml(group.description)}</p>
         ${routedResults(group).length ? routedResults(group).map((candidate) => `
           <button class="queue-card ${escapeHtml(candidate.route)} ${candidate.candidate_id === state.selectedId ? "is-selected" : ""}" data-candidate-id="${escapeHtml(candidate.candidate_id)}" type="button">
@@ -163,6 +199,10 @@
           </button>`).join("") : `<p class="muted">No results in this group.</p>`}
       </section>`).join("");
     $("route-groups").querySelectorAll("[data-candidate-id]").forEach((button) => button.addEventListener("click", () => selectCandidate(button.dataset.candidateId)));
+    const decisions = decisionMemo.get(recording.recording_id);
+    if (firstTime(`queue:${recording.recording_id}`)) motion.stagger($("route-groups").querySelectorAll(".route-group h4, .route-description, .queue-card, .route-group > .muted"));
+    else if (decisions) all.filter((candidate) => decisions[candidate.candidate_id] !== candidate.decision).forEach((candidate) => motion.pop($("route-groups").querySelector(`[data-candidate-id="${CSS.escape(candidate.candidate_id)}"] .decision-chip`)));
+    decisionMemo.set(recording.recording_id, Object.fromEntries(all.map((candidate) => [candidate.candidate_id, candidate.decision])));
     renderTimeline(recording, all);
     const approved = all.filter((candidate) => candidate.decision === "approved" && approvalEligible(candidate));
     $("publish-button").hidden = approved.length === 0 || recording.status === "published";
@@ -219,8 +259,9 @@
         Object.assign(markers[index], { position, offset });
       });
     $("timeline-track").innerHTML = markers.map(({ candidate, seconds, fallback, text, aria, position, offset }) =>
-      `<button class="timeline-marker ${escapeHtml(candidate.route)}${fallback ? " frame-fallback" : ""}${offset ? " is-stacked" : ""} ${candidate.candidate_id === state.selectedId ? "is-selected" : ""}" style="left:${position}%;--stack:${offset}" data-candidate-id="${escapeHtml(candidate.candidate_id)}" data-seconds="${seconds}" type="button" aria-label="${escapeHtml(candidate.route_label)} ${escapeHtml(candidate.title)}, ${escapeHtml(aria)}"><span>${escapeHtml(text)}</span></button>`
+      `<button class="timeline-marker ${escapeHtml(candidate.route)}${fallback ? " frame-fallback" : ""}${offset ? " is-stacked" : ""}${position < 8 ? " label-start" : position > 92 ? " label-end" : ""} ${candidate.candidate_id === state.selectedId ? "is-selected" : ""}" style="left:${position}%;--stack:${offset}" data-candidate-id="${escapeHtml(candidate.candidate_id)}" data-seconds="${seconds}" type="button" aria-label="${escapeHtml(candidate.route_label)} ${escapeHtml(candidate.title)}, ${escapeHtml(aria)}"><i class="marker-pin" aria-hidden="true"></i><span>${escapeHtml(text)}</span></button>`
     ).join("");
+    if (markers.length && firstTime(`markers:${recording.recording_id}`)) motion.drawMarkers($("timeline-track").querySelectorAll(".marker-pin"));
     $("timeline-track").querySelectorAll("[data-candidate-id]").forEach((marker) => marker.addEventListener("click", () => {
       selectCandidate(marker.dataset.candidateId);
       seek(Number(marker.dataset.seconds));
@@ -235,9 +276,13 @@
     ].map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
   }
   function selectCandidate(candidateId) {
+    const changed = state.selectedId !== candidateId;
     state.selectedId = candidateId;
     const candidate = allRoutedResults(state.recording.groups).find((item) => item.candidate_id === candidateId);
-    if (candidate) { renderDetail(candidate); renderReview(state.recording); announce(`Selected ${candidate.route_label}: ${candidate.title}.`); }
+    if (candidate) {
+      renderDetail(candidate); renderReview(state.recording); announce(`Selected ${candidate.route_label}: ${candidate.title}.`);
+      if (changed) motion.swap($("routed-result-detail"));
+    }
   }
   function seek(seconds) {
     const video = $("review-video");
@@ -247,6 +292,7 @@
     $("empty-detail").hidden = true;
     $("routed-result-detail").hidden = false;
     $("detail-route").textContent = candidate.route_label;
+    $("detail-route").dataset.route = candidate.route;
     const spans = candidate.evidence_spans.map((span) => `<button type="button" class="evidence-button" data-seconds="${span.start_seconds}"><span class="evidence-time">${escapeHtml(span.start_timecode)} to ${escapeHtml(span.end_timecode)}<br /><small>${span.start_seconds.toFixed(3)}s to ${span.end_seconds.toFixed(3)}s</small></span><span class="evidence-copy">${escapeHtml(span.client_quote || span.visual_observation || "Evidence span")}</span></button>`).join("");
     const editable = approvalEligible(candidate);
     $("routed-result-detail").innerHTML = `
@@ -298,6 +344,7 @@
       $("approval-title").value = payload.payload.title;
       $("approval-body").value = payload.payload.body;
       $("approval-dialog").showModal();
+      motion.dialogOpen($("approval-dialog"));
     } catch (error) { showError($("analysis-error"), error.message); announce(error.message); }
   }
   async function submitDecision(candidate, action) {
@@ -353,6 +400,17 @@
   $("analyze-button").addEventListener("click", () => analyze(false));
   $("reanalyze-button").addEventListener("click", () => analyze(true));
   $("publish-button").addEventListener("click", publishApproved);
-  $("confirm-approval").addEventListener("click", async (event) => { event.preventDefault(); if (state.preview) { $("approval-dialog").close(); await submitDecision(state.preview.candidate, "approve"); state.preview = null; } });
+  $("confirm-approval").addEventListener("click", async (event) => {
+    event.preventDefault();
+    const preview = state.preview;
+    if (!preview) return;
+    state.preview = null;
+    await motion.dialogClose($("approval-dialog"));
+    await submitDecision(preview.candidate, "approve");
+  });
+  // Route every dismissal through the animated close so exit matches entry.
+  $("approval-dialog").addEventListener("cancel", (event) => { event.preventDefault(); motion.dialogClose($("approval-dialog")); });
+  $("approval-dialog").querySelectorAll("button[value=cancel]").forEach((button) => button.addEventListener("click", (event) => { event.preventDefault(); motion.dialogClose($("approval-dialog")); }));
+  motion.intro(document.querySelectorAll("[data-intro]"));
   boot();
 })();
